@@ -22,7 +22,7 @@ body.eb-off .eyebrow{display:none}
 .pocfab:before{content:'';width:7px;height:7px;border-radius:50%;background:#1a1205}
 .pocfab:hover,.pocfab:focus-visible,.pocfab[aria-expanded=true]{opacity:1;filter:none}.pocfab:focus-visible{outline:2px solid #fff;outline-offset:2px}
 body.fab-off .pocfab{display:none}
-body.poc-locked .eyebrow,body.poc-locked .pocfab,body.poc-locked .pocpanel,body.poc-locked .fbbar{display:none!important}
+body.poc-locked .ebact,body.poc-locked .pocfab,body.poc-locked .pocpanel,body.poc-locked .fbbar{display:none!important}
 .pinbox{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#000a;padding:16px}
 .pincard{width:min(300px,100%);background:#111a2c;border:1px solid #435371;border-radius:12px;padding:18px;box-shadow:0 18px 50px #000c;color:#eaf1fc;text-align:center}
 .pincard h3{margin:0 0 4px;font-size:15px}.pincard p{margin:0 0 12px;font-size:12px;color:#aab8d3}
@@ -76,7 +76,8 @@ body.fb-on,body.fb-on *{cursor:crosshair!important}body.fb-on .poc-ui,body.fb-on
 @media(prefers-reduced-motion:reduce){.fbhover{transition:none}}
 
 @media(min-width:821px){body:not(.eb-off) .layout{height:calc(100vh - 116px)}body:not(.eb-off) #cv{max-height:calc(100vh - 370px)}}
-@media(max-width:600px){.eyebrow{padding:0 12px}.ebtxt .long{display:none}}
+@media(max-width:820px){.eyebrow{padding-top:5px;padding-bottom:5px;height:auto;min-height:30px}.ebtxt{white-space:normal}}
+@media(max-width:600px){.eyebrow{padding-left:12px;padding-right:12px}body:not(.poc-locked) .ebtxt{white-space:nowrap}body:not(.poc-locked) .ebtxt .long{display:none}}
 .verlink{background:none;border:0;padding:0;color:#8ed4fc;font-size:11px;text-decoration:underline dotted;cursor:pointer}
 .clbox{width:min(760px,100%)}.clbody{overflow:auto;padding:4px 20px 22px}
 .clphase{margin:18px 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8ed4fc;font-weight:700}
@@ -223,7 +224,7 @@ input[type=color]{width:100%;height:24px;border:1px solid #435371;border-radius:
    <textarea id="fbOut" readonly hidden aria-label="Feedback text to copy"></textarea>
   </div>
   <div role="tabpanel" id="pane-ver" aria-labelledby="tab-ver" data-p="ver" hidden>
-   <p class="pochint"><b>Open</b> launches that version in a new window. It works when this file is opened from your synced <b>Social POC</b> folder, where the older files sit next to it. Otherwise use <b>SharePoint</b>.</p>
+   <p class="pochint"><b>Open</b> launches that version in a new window. It works when this file is opened from your synced <b>Social POC</b> folder, where the older files sit next to it.</p>
    <div id="verList"></div>
   </div>
   <div role="tabpanel" id="pane-demo" aria-labelledby="tab-demo" data-p="demo" hidden>
@@ -669,10 +670,10 @@ async function restore(file){
 $('#jsonFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
 
 /* ---------- POC controls: banner, icon, feedback capture, versions ---------- */
-const APP_VERSION='2.8',APP_FILE='carlyle_linkedin_ad_studio_v2.8.html';
-const SP_FOLDER='https://adobe-my.sharepoint.com/personal/con07288_adobe_com/Documents/Documents/Copilot/Social%20POC/';
+const APP_VERSION='2.9',APP_FILE='carlyle_linkedin_ad_studio_v2.9.html';
 const CHANGELOG=[
  {phase:'Carlyle edition',items:[
+  {v:'2.9',d:'Dec 22, 2026',f:'carlyle_linkedin_ad_studio_v2.9.html',t:'Proof of concept banner for everyone',c:['POC banner shows to every visitor; its Feedback, Change log and Hide buttons still need the admin PIN','Full notice now shows on phones and tablets','SharePoint links removed from the Versions tab']},
   {v:'2.8',d:'Dec 18, 2026',f:'carlyle_linkedin_ad_studio_v2.8.html',t:'Admin PIN for POC controls',c:['POC banner, POC icon and Shift+P are hidden until unlocked','Click the version number in the footer and enter the admin PIN to open POC controls','Lock button re-locks; closing the tab also locks','#demo, #poc and #full address shortcuts removed']},
   {v:'2.7',d:'Dec 18, 2026',f:'carlyle_linkedin_ad_studio_v2.7.html',t:'Simple demo view',c:['New default Simple demo view: 3 templates (Announcement card, Split editorial, Photo hero)','Toolbar shows only Download PNG; switch sizes from the size row under the ad','Side panel: palette, plain text fields and full image controls (upload, zoom, position, remove)','No Backup/Restore in the header and no double-click on the ad in demo view','Full view with everything is one switch away: POC controls › Demo › Simple demo view, or #full']},
   {v:'2.6',d:'Dec 18, 2026',f:'carlyle_linkedin_ad_studio_v2.6.html',t:'Simple side panel',c:['Side panel opens in Simple mode: palette, text fields and image upload/remove only','All mode (top of the panel) brings back sizes, positions, zoom, brand tab, colors and fonts','Choice is remembered on this computer and saved in JSON backups']},
@@ -746,7 +747,6 @@ function renderVersions(){const root=$('#verList');root.innerHTML='';
    const code=document.createElement('code');code.textContent=it.f;code.title=it.f;
    if(cur){const here=document.createElement('span');here.className='verhere';here.textContent='You’re here';row.append(here,code)}
    else{const o=document.createElement('a');o.href=encodeURI(it.f);o.target='_blank';o.rel='noopener';o.textContent='Open ↗';o.title='Open '+it.f+' in a new window';row.append(o,code)}
-   const sp=document.createElement('a');sp.href=SP_FOLDER+encodeURIComponent(it.f);sp.target='_blank';sp.rel='noopener';sp.textContent='SharePoint';sp.title='Open the saved copy in the Social POC folder';row.append(sp);
    w.append(det,row);root.append(w)}}}
 
 /* feedback capture */
