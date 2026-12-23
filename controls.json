@@ -1,0 +1,27 @@
+{
+ "at": "2026-12-23T18:30:00.000Z",
+ "show": {
+  "guide": true,
+  "sop": true,
+  "skills": true,
+  "client": true,
+  "simple": false,
+  "banner": true,
+  "hide": true,
+  "jump": true,
+  "brand": true,
+  "upload": true,
+  "persize": true,
+  "overview": true,
+  "onetpl": true,
+  "palettes": true,
+  "backup": true,
+  "templates": true,
+  "textsize": true,
+  "imgpos": true,
+  "colors": true,
+  "exports": true,
+  "reset": true,
+  "tips": true
+ }
+}
