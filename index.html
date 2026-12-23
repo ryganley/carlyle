@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow,noarchive">
 <title>Creative AI Enablement Hub</title>
 <style>
 *{box-sizing:border-box}
@@ -23,13 +23,10 @@ button:disabled{opacity:.6}
 </style></head><body>
 <h1>Creative AI Enablement Hub<small>RySight × Carlyle</small></h1>
 <main>
-<form class="box" id="cf"><h2>Client login</h2><p class="about">Meeting notes, tasks, meetings and files.</p>
-<label for="cp">Client PIN</label>
-<input id="cp" type="password" autocomplete="off" required inputmode="numeric">
+<form class="box" id="cf"><h2>Client login</h2><p class="about">Project status, meeting notes, tasks and files.</p>
+<label for="cp">Client password</label>
+<input id="cp" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
 <button id="cb">Log in</button><p class="msg" id="cm" role="alert"></p></form>
-<section class="box" id="cin" hidden><h2 id="cinh" tabindex="-1">Welcome</h2>
-<p class="about">The client area opens in Claude. Sign in there with the email address that was invited.</p>
-<a class="go" id="cgo">Open the client area</a><p class="msg"></p></section>
 <form class="box" id="f"><h2>Hub login</h2><p class="about">Ad builder, brand guide, SOP and Claude skills.</p>
 <label for="p">Hub PIN</label>
 <input id="p" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
@@ -41,14 +38,26 @@ button:disabled{opacity:.6}
 (() => {
   const $ = id => document.getElementById(id);
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const app = {"salt":"rrx+KnN2+syQdNX5tFPelQ==","iv":"+BrXvio0ubPKgUXs"}, client = {"salt":"YkGNmArFPZgew7mKVctzFw==","iv":"RIGZo3C5rcTQVmE5","data":"2FJG52QqRL2ZTccwGpZlY6SMahYqS4mgTeZ2FxF1lhy5Yw2nvsRxIQ1tIMW30GmXCHRgwpOxZJCa0OYDbMx1ZQ4="};
-  const open = async (code, box) => {
+  const app = {"salt":"rrx+KnN2+syQdNX5tFPelQ==","iv":"+BrXvio0ubPKgUXs"};
+  const unseal = async (code, box) => {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(box.salt), iterations: 1000000 },
       base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.data)));
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.data));
   };
-  const wire = (form, input, button, msg, box, done) => {
+  const openApp = async code => new TextDecoder().decode(await unseal(code, { ...app, data: $('pin-lock-data').textContent }));
+  // The password opens a private key, and that key opens the content.
+  const openClient = async code => {
+    const r = await fetch('client.json', { cache: 'no-cache' }).catch(() => null);
+    if (!r || !r.ok) throw 'offline';
+    const c = await r.json(), ec = { name: 'ECDH', namedCurve: 'P-256' };
+    const priv = await crypto.subtle.importKey('pkcs8', await unseal(code, { salt: c.salt, iv: c.iv, data: c.key }), ec, false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', bytes(c.epub), ec, false, []) }, priv, 256);
+    const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: new TextEncoder().encode('client-area') },
+      await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(c.iv2) }, key, bytes(c.data)));
+  };
+  const wire = (form, input, button, msg, open, wrong) => {
     if (!window.crypto || !crypto.subtle) { msg.textContent = 'Open this page over https to unlock it.'; button.disabled = true; return; }
     const label = button.textContent;
     form.addEventListener('submit', async e => {
@@ -56,16 +65,14 @@ button:disabled{opacity:.6}
       if (button.disabled) return;
       button.disabled = true; button.textContent = 'Checking…'; msg.textContent = '';
       let text;
-      try { text = await open(input.value.trim(), box()); }
-      catch { msg.textContent = 'That PIN is not right. Try again.'; }
+      try { text = await open(input.value.trim()); }
+      catch (err) { msg.textContent = err === 'offline' ? 'The client area could not be reached. Check your connection and try again.' : wrong; }
       button.disabled = false; button.textContent = label; input.value = '';
       if (text === undefined) return input.focus();
-      done(text);
+      document.open(); document.write(text); document.close();
     });
   };
-  wire($('f'), $('p'), $('b'), $('m'), () => ({ ...app, data: $('pin-lock-data').textContent }),
-    page => { document.open(); document.write(page); document.close(); });
-  if (client) wire($('cf'), $('cp'), $('cb'), $('cm'), () => client,
-    url => { $('cgo').href = url; $('cf').hidden = true; $('cin').hidden = false; $('cinh').focus(); });
+  wire($('f'), $('p'), $('b'), $('m'), openApp, 'That PIN is not right. Try again.');
+  wire($('cf'), $('cp'), $('cb'), $('cm'), openClient, 'That password is not right. Try again.');
 })();
 </script></body></html>
