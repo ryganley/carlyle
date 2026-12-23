@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Creative AI Enablement Hub</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;grid-template-columns:minmax(0,760px);gap:28px;padding:24px 16px;background:#181f38;color:#f2f5fa;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:24px;line-height:1.3;margin:0;text-align:center;overflow-wrap:anywhere}
+h1 small{display:block;margin-top:6px;font-size:16px;font-weight:400;color:#c3cde0}
+main{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:20px}
+.box{flex:1 1 280px;max-width:370px;padding:26px 24px 16px;border:1px solid #4b5a80;border-radius:12px;background:#10172c}
+h2{font-size:19px;margin:0}
+.about{margin:4px 0 20px;color:#c3cde0;min-height:3em}
+label{display:block;margin-bottom:8px;color:#c3cde0}
+input,button{display:block;width:100%;font:inherit;padding:12px;border-radius:8px}
+input{font-size:20px;text-align:center;background:#1c2542;color:#fff;border:1px solid #8591ae}
+button{margin-top:12px;border:0;background:#95daff;color:#181f38;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
+.msg{min-height:1.5em;margin:12px 0 0;color:#ffb3a7}
+</style></head><body>
+<h1>Creative AI Enablement Hub<small>RySight × Carlyle</small></h1>
+<main>
+<form class="box" id="prototype"><h2>Prototype</h2><p class="about">The creative tools we are building together.</p>
+<label for="prototype-code">Prototype PIN</label>
+<input id="prototype-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+<button>Log in</button><p class="msg" role="alert"></p></form>
+</main>
+<footer>Built by <a href="https://rysight.com" target="_blank" rel="noopener">rysight.com</a></footer>
+<noscript>This page needs JavaScript to open.</noscript>
+<script>
+(() => {
+  const ROOT = '../', $ = id => document.getElementById(id), sub = crypto.subtle, EC = { name: 'ECDH', namedCurve: 'P-256' };
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), text = b => new TextDecoder().decode(b), utf = s => new TextEncoder().encode(s);
+  const load = async f => { const r = await fetch(ROOT + f, { cache: 'no-cache' }).catch(() => null); if (!r || !r.ok) throw 'offline'; return r.json(); };
+  const aes = raw => sub.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const open = async (key, box) => sub.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.data));
+  const fromCode = async (code, salt) => sub.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(salt), iterations: 1000000 },
+    await sub.importKey('raw', utf(code), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const agree = async (priv, epub) => sub.deriveBits({ name: 'ECDH', public: await sub.importKey('raw', bytes(epub), EC, false, []) },
+    await sub.importKey('pkcs8', priv, EC, false, ['deriveBits']), 256);
+  const openers = {
+    async client(code) {
+      const c = await load('client.json');
+      const bits = await agree(await open(await fromCode(code, c.salt), { iv: c.iv, data: c.key }), c.epub);
+      const key = await sub.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: utf('client-area') },
+        await sub.importKey('raw', bits, 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      return text(await open(key, { iv: c.iv2, data: c.data }));
+    },
+    async prototype(code) { const h = await load('hub.json'); return text(await open(await fromCode(code, h.app.salt), h.app)); },
+    async admin(code) {
+      const h = await load('hub.json'), a = JSON.parse(text(await open(await fromCode(code, h.admin.salt), h.admin)));
+      const html = text(await open(await aes(bytes(a.app)), h.app));
+      const client = text(await open(await aes(await sub.digest('SHA-256', await agree(bytes(a.priv), h.client.epub))), h.client));
+      window.HUB_ADMIN = { seal: a.seal, client };
+      return html;
+    },
+  };
+  // From the login page, Client and Prototype move to their own address, so a refresh or bookmark goes to that page.
+  const home = { client: 'client/', prototype: 'prototype/' };
+  for (const f of document.forms) {
+    const input = f.querySelector('input'), button = f.querySelector('button'), msg = f.querySelector('.msg');
+    if (!sub) { msg.textContent = 'Open this page over https to log in.'; button.disabled = true; continue; }
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true; button.textContent = 'Checking…'; msg.textContent = '';
+      let html;
+      try { html = await openers[f.id](input.value.trim()); }
+      catch (err) { msg.textContent = err === 'offline' ? 'This page could not be reached. Check your connection and try again.' : f.id === 'prototype' ? 'That PIN is not right. Try again.' : 'That password is not right. Try again.'; }
+      button.disabled = false; button.textContent = 'Log in'; input.value = '';
+      if (html === undefined) return input.focus();
+      if (!ROOT && home[f.id]) history.replaceState(null, '', home[f.id] + location.hash);
+      document.open(); document.write(html); document.close();
+    });
+  }
+  if ($('admin')) {
+    const side = () => { const on = location.hash === '#admin'; for (const f of document.forms) f.hidden = (f.id === 'admin') !== on; if (on) $('admin-code').focus(); };
+    addEventListener('hashchange', side); side();
+  }
+})();
+</script></body></html>
