@@ -73,18 +73,19 @@ footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
     f.addEventListener('submit', async e => {
       e.preventDefault();
       if (button.disabled) return;
+      const label = button.textContent;
       button.disabled = true; button.textContent = 'Checking…'; msg.textContent = '';
       let html;
       try { html = await openers[f.id](input.value.trim()); }
       catch (err) { msg.textContent = err === 'offline' ? 'This page could not be reached. Check your connection and try again.' : f.id === 'prototype' ? 'That PIN is not right. Try again.' : 'That password is not right. Try again.'; }
-      button.disabled = false; button.textContent = 'Log in'; input.value = '';
+      button.disabled = false; button.textContent = label; input.value = '';
       if (html === undefined) return input.focus();
       if (!ROOT && home[f.id]) history.replaceState(null, '', home[f.id] + location.hash);
       document.open(); document.write(html.replace(/<head>/i, m => m + icons)); document.close();
     });
   }
   if ($('admin')) {
-    const side = () => { const on = location.hash === '#admin'; for (const f of document.forms) f.hidden = (f.id === 'admin') !== on; if (on) $('admin-code').focus(); };
+    const side = () => { const on = location.hash === '#admin'; for (const f of document.forms) f.hidden = (f.id === 'admin') !== on; document.body.classList.toggle('admin-only', on); if (on) $('admin-code').focus(); };
     addEventListener('hashchange', side); side();
   }
 })();
