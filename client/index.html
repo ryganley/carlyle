@@ -61,7 +61,7 @@ footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
       const h = await load('hub.json'), a = JSON.parse(text(await open(await fromCode(code, h.admin.salt), h.admin)));
       const html = text(await open(await aes(bytes(a.app)), h.app));
       const client = text(await open(await aes(await sub.digest('SHA-256', await agree(bytes(a.priv), h.client.epub))), h.client));
-      window.HUB_ADMIN = { seal: a.seal, client };
+      window.HUB_ADMIN = { seal: a.seal, client, hours: a.hours };
       return html;
     },
   };
