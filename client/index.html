@@ -3,6 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>Carlyle client area</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="../icons/carlyle.svg">
+<link rel="icon" type="image/png" sizes="96x96" href="../icons/carlyle-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/carlyle-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/carlyle-180.png">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -42,6 +46,8 @@ footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
     await sub.importKey('raw', utf(code), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   const agree = async (priv, epub) => sub.deriveBits({ name: 'ECDH', public: await sub.importKey('raw', bytes(epub), EC, false, []) },
     await sub.importKey('pkcs8', priv, EC, false, ['deriveBits']), 256);
+  // The opened page replaces this one, so it gets the same icons, with full addresses because the page's own address can change.
+  const icons = [...document.querySelectorAll('link[rel$=icon]')].map(l => { l.href = l.href; return l.outerHTML; }).join('');
   const openers = {
     async client(code) {
       const c = await load('client.json');
@@ -74,7 +80,7 @@ footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
       button.disabled = false; button.textContent = 'Log in'; input.value = '';
       if (html === undefined) return input.focus();
       if (!ROOT && home[f.id]) history.replaceState(null, '', home[f.id] + location.hash);
-      document.open(); document.write(html); document.close();
+      document.open(); document.write(html.replace(/<head>/i, m => m + icons)); document.close();
     });
   }
   if ($('admin')) {
