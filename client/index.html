@@ -24,7 +24,8 @@ button{margin-top:12px;border:0;background:#95daff;color:#181f38;font-weight:600
 button:disabled{opacity:.6}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
-.msg{min-height:1.5em;margin:12px 0 0;color:#ffb3a7}
+.msg{min-height:1.5em;margin:12px 0 0;color:#ffb3a7}.msg.shut{color:inherit;margin:0 0 12px}
+.notice{margin:0;padding:12px 18px;border-radius:8px;background:#95daff;color:#181f38;font-weight:600;overflow-wrap:anywhere}
 </style></head><body>
 <h1>Carlyle client area<small>RySight × Carlyle</small></h1>
 <main>
@@ -48,6 +49,15 @@ footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
     await sub.importKey('pkcs8', priv, EC, false, ['deriveBits']), 256);
   // The opened page replaces this one, so it gets the same icons, with full addresses because the page's own address can change.
   const icons = [...document.querySelectorAll('link[rel$=icon]')].map(l => { l.href = l.href; return l.outerHTML; }).join('');
+  // What Ry chose in Admin: a message for visitors, and whether each login is open. If the file can't be read, logins stay open.
+  // Closing a login is a sign on the door, not a lock: the encrypted files stay public.
+  const rules = fetch(ROOT + 'controls.json', { cache: 'no-cache', signal: AbortSignal.timeout(4000) }).then(r => r.json()).then(c => c.show || {}).catch(() => ({}));
+  const closed = { client: 'The client area is closed right now. Please check back soon.', prototype: 'The Prototype is closed right now. Please check back soon.' };
+  const shut = f => { for (const e of f.querySelectorAll('label,input,button')) e.hidden = true; const m = f.querySelector('.msg'); m.classList.add('shut'); m.textContent = closed[f.id]; };
+  rules.then(s => {
+    for (const f of document.forms) if (closed[f.id] && s['login_' + f.id] === false) shut(f);
+    if (typeof s.notice === 'string' && s.notice.trim()) { const p = document.createElement('p'); p.className = 'notice'; p.setAttribute('role', 'status'); p.textContent = s.notice.trim().slice(0, 160); document.body.prepend(p); }
+  });
   const openers = {
     async client(code) {
       const c = await load('client.json');
@@ -75,6 +85,7 @@ footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
       if (button.disabled) return;
       const label = button.textContent;
       button.disabled = true; button.textContent = 'Checking…'; msg.textContent = '';
+      if (closed[f.id] && (await rules)['login_' + f.id] === false) { button.textContent = label; return shut(f); }
       let html;
       try { html = await openers[f.id](input.value.trim()); }
       catch (err) { msg.textContent = err === 'offline' ? 'This page could not be reached. Check your connection and try again.' : f.id === 'prototype' ? 'That PIN is not right. Try again.' : 'That password is not right. Try again.'; }
