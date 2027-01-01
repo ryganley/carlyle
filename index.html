@@ -164,7 +164,7 @@ h1{font-size:clamp(40px,11vw,64px)}.ask>p{margin-top:14px;font-size:17px}#protot
     });
   }
   if ($('admin')) {
-    const side = () => { const on = location.hash === '#admin'; for (const f of document.forms) f.hidden = (f.id === 'admin') !== on; document.body.classList.toggle('admin-only', on); if (on) $('admin-code').focus(); };
+    const side = () => { const on = location.hash.split('/')[0] === '#admin'; for (const f of document.forms) f.hidden = (f.id === 'admin') !== on; document.body.classList.toggle('admin-only', on); if (on) $('admin-code').focus(); };
     addEventListener('hashchange', side); side();
   }
 })();

@@ -96,7 +96,7 @@ footer{font-size:14px;color:#c3cde0}footer a{color:#95daff}
     });
   }
   if ($('admin')) {
-    const side = () => { const on = location.hash === '#admin'; for (const f of document.forms) f.hidden = (f.id === 'admin') !== on; document.body.classList.toggle('admin-only', on); if (on) $('admin-code').focus(); };
+    const side = () => { const on = location.hash.split('/')[0] === '#admin'; for (const f of document.forms) f.hidden = (f.id === 'admin') !== on; document.body.classList.toggle('admin-only', on); if (on) $('admin-code').focus(); };
     addEventListener('hashchange', side); side();
   }
 })();
